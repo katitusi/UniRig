@@ -181,6 +181,15 @@ if __name__ == "__main__":
     # get trainer
     trainer_config = task.get('trainer', {})
     
+    # Use CPU if GPU is not available
+    if 'accelerator' not in trainer_config:
+        try:
+            import torch
+            if not torch.cuda.is_available():
+                trainer_config['accelerator'] = 'cpu'
+        except:
+            trainer_config['accelerator'] = 'cpu'
+    
     # get scheduler
     scheduler_config = task.get('scheduler', None)
     
