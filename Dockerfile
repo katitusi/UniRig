@@ -25,6 +25,9 @@ RUN pip install --upgrade pip setuptools wheel
 # Устанавливаем PyTorch для CUDA 12.1
 RUN pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
 
+# Устанавливаем PyG зависимости (torch-cluster, torch-scatter, torch-sparse, spconv)
+RUN pip install torch-cluster torch-scatter torch-sparse torch-geometric spconv-cu121 -f https://data.pyg.org/whl/torch-2.5.0+cu121.html 2>&1 | tail -5 || true
+
 # Копируем requirements.txt и устанавливаем зависимости
 COPY requirements.txt ./requirements.txt
 RUN pip install \
