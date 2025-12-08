@@ -7,7 +7,13 @@ from typing import Dict, List
 from transformers import AutoModelForCausalLM, AutoConfig
 import math
 import torch_scatter
-from flash_attn.modules.mha import MHA
+
+try:
+    from flash_attn.modules.mha import MHA
+    HAS_FLASH_ATTN = True
+except ImportError:
+    HAS_FLASH_ATTN = False
+    MHA = None
 
 from .spec import ModelSpec, ModelInput
 from .parse_encoder import MAP_MESH_ENCODER, get_mesh_encoder
@@ -114,8 +120,14 @@ class ResidualCrossAttn(nn.Module):
 
         self.norm1 = nn.LayerNorm(feat_dim)
         self.norm2 = nn.LayerNorm(feat_dim)
-        # self.attention = nn.MultiheadAttention(embed_dim=feat_dim, num_heads=num_heads, batch_first=True)
-        self.attention = MHA(embed_dim=feat_dim, num_heads=num_heads, cross_attn=True)
+        
+        if HAS_FLASH_ATTN:
+            self.attention = MHA(embed_dim=feat_dim, num_heads=num_heads, cross_attn=True)
+        else:
+            # Fallback to standard MultiheadAttention when flash_attn is not available
+            self.attention = nn.MultiheadAttention(embed_dim=feat_dim, num_heads=num_heads, batch_first=True)
+            self.is_flash_attn = False
+        
         self.ffn = nn.Sequential(
             nn.Linear(feat_dim, feat_dim * 4),
             nn.GELU(),
@@ -124,7 +136,14 @@ class ResidualCrossAttn(nn.Module):
         
     def forward(self, q, kv):
         residual = q
-        attn_output = self.attention(q, x_kv=kv)
+        
+        if HAS_FLASH_ATTN:
+            attn_output = self.attention(q, x_kv=kv)
+        else:
+            # Standard MultiheadAttention: expects (batch, seq_len, embed_dim)
+            # For cross-attention: attn(query, key, value)
+            attn_output, _ = self.attention(q, kv, kv)
+        
         x = self.norm1(residual + attn_output)
         x = self.norm2(x + self.ffn(x))
         return x
