@@ -23,6 +23,6 @@ trainer:
   num_nodes: 1
   devices: 1
   precision: bf16-mixed
-  accelerator: gpu
+  accelerator: auto
   strategy: auto
   inference_mode: True
