@@ -340,9 +340,23 @@ class ARWriter(BasePredictionWriter):
                 path=None,
                 cls=detokenize_output.cls,
             )
-            if not self.user_mode and self.export_npz is not None:
-                print(make_path(self.export_npz, 'npz'))
-                raw_data.save(path=make_path(self.export_npz, 'npz'))
+            if self.export_npz is not None:
+                if not self.user_mode:
+                    print(make_path(self.export_npz, 'npz'))
+                    raw_data.save(path=make_path(self.export_npz, 'npz'))
+                else:
+                    # Enable NPZ export in user mode
+                    if self.output_name is not None:
+                        npz_path = self.output_name.replace('.fbx', '.npz')
+                    else:
+                        # Use the same logic as FBX path generation but with .npz extension
+                        # make_path uses export_fbx name, we should use export_npz name if available or fallback
+                        name = self.export_npz if self.export_npz else 'skeleton'
+                        npz_path = make_path(name, 'npz', trim=True)
+                    
+                    print(f"Saving NPZ to {npz_path}")
+                    raw_data.save(path=npz_path)
+
             if not self.user_mode and self.export_obj is not None:
                 raw_data.export_skeleton(path=make_path(self.export_obj, 'obj'))
             if not self.user_mode and self.export_pc is not None:

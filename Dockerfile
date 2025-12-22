@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 libxrender1 libxrandr2 libxinerama1 libxcursor1 \
     libx11-6 libxext6 libxfixes3 libxkbcommon0 libxkbcommon-x11-0 \
     libfreetype6 libfontconfig1 \
-    libopengl0 libglu1-mesa \
+    libopengl0 libglu1-mesa libegl1 libgles2 \
     xvfb x11-utils \
  && rm -rf /var/lib/apt/lists/*
 

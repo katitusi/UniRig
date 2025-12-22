@@ -1,3 +1,5 @@
+> **Note:** For running this project in a Docker environment with CPU support (including fixes for `spconv`), please see [INSTRUCTIONS_CPU.md](INSTRUCTIONS_CPU.md).
+
 # UniRig: One Model to Rig Them All
 
 <div align="center">

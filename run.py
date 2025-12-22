@@ -269,7 +269,12 @@ if __name__ == "__main__":
         trainer.fit(system, datamodule=data, ckpt_path=resume_from_checkpoint)
     elif mode == 'predict':
         assert resume_from_checkpoint is not None, 'expect resume_from_checkpoint in task'
-        trainer.predict(system, datamodule=data, ckpt_path=resume_from_checkpoint, return_predictions=False)
+        # Load checkpoint with strict=False to allow architecture changes (e.g., flash_attn -> standard attn)
+        if resume_from_checkpoint is not None:
+            checkpoint = torch.load(resume_from_checkpoint, map_location=trainer.strategy.root_device)
+            system.load_state_dict(checkpoint['state_dict'], strict=False)
+            print(f"Loaded checkpoint with strict=False to allow architecture changes")
+        trainer.predict(system, datamodule=data, ckpt_path=None, return_predictions=False)
     elif mode == 'validate':
         trainer.validate(system, datamodule=data, ckpt_path=resume_from_checkpoint)
     else:

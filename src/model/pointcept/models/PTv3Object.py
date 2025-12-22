@@ -18,6 +18,20 @@ from .utils.misc import offset2bincount
 from .utils.structure import Point
 from .modules import PointModule, PointSequential
 
+class SafeSubMConv3d(spconv.SubMConv3d):
+    def forward(self, input):
+        if input.features.device.type == 'cpu':
+            bias = self.bias
+            self.bias = None
+            try:
+                out = super().forward(input)
+            finally:
+                self.bias = bias
+            if bias is not None:
+                out = out.replace_feature(out.features + bias)
+            return out
+        else:
+            return super().forward(input)
 
 class RPE(torch.nn.Module):
     def __init__(self, patch_size, num_heads):
@@ -296,7 +310,7 @@ class Block(PointModule):
         self.pre_norm = pre_norm
 
         self.cpe = PointSequential(
-            spconv.SubMConv3d(
+            SafeSubMConv3d(
                 channels,
                 channels,
                 kernel_size=3,
@@ -520,7 +534,7 @@ class Embedding(PointModule):
 
         # TODO: check remove spconv
         self.stem = PointSequential(
-            conv=spconv.SubMConv3d(
+            conv=SafeSubMConv3d(
                 in_channels,
                 embed_channels,
                 kernel_size=5,
